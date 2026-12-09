@@ -1,0 +1,20 @@
+Raport klasyfikacji – ResNet-18 na zbiorze testowym RAF-DB
+====================================================================
+Overall Accuracy:       76.47%
+Mean Diagonal Accuracy: 64.34%
+====================================================================
+
+              precision    recall  f1-score   support
+
+ Zaskoczenie     0.8185    0.7812    0.7994       329
+      Strach     0.7179    0.3784    0.4956        74
+ Obrzydzenie     0.4286    0.1875    0.2609       160
+   Szczęście     0.9373    0.8582    0.8960      1185
+      Smutek     0.5973    0.8347    0.6963       478
+       Złość     0.5409    0.7346    0.6230       162
+   Neutralny     0.7381    0.7294    0.7337       680
+
+    accuracy                         0.7647      3068
+   macro avg     0.6827    0.6434    0.6436      3068
+weighted avg     0.7747    0.7647    0.7614      3068
+
