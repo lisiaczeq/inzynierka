@@ -12,7 +12,7 @@ from PIL import Image
 
 
 # Domyślnie tryb hybrydowy (najszybszy w benchmark_fps.py: MTCNN na CPU + ResNet-18 na GPU)
-DEFAULT_MODE = 'hybrid'
+DEFAULT_MODE = 'gpu'
 MODEL_PATH = 'resnet18_rafdb.pth'
 
 # Etykiety emocji w RAF-DB
