@@ -26,6 +26,13 @@ wheels/
 .installed.cfg
 *.egg
 
+# Cache narzędzi developerskich Pythona
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
 # Zbiory danych (np. RAF-DB w katalogu archive/)
 archive/
 dataset/
@@ -35,6 +42,7 @@ data/
 *.tar
 *.tar.gz
 *.rar
+*.7z
 
 # Wagi modeli i checkpointy PyTorch / ONNX
 *.pth
@@ -66,6 +74,33 @@ events.out.tfevents.*
 .idea/
 *.swp
 *.swo
+
+# Lokalne kopie zapasowe, pliki robocze i notatki
+*.bak
+*.orig
+*.tmp
+*.diff
+*.patch
+ZMIANY.md
+stary_komplet_*/
+
+# Wygenerowane wykresy i tabele (można odtworzyć skryptami)
+wykresy/
+wykresy_final/
+/learning_curves.png
+/live_test_confusion.png
+
+# Pomocnicze pliki kompilacji LaTeX (bez ignorowania *.tex)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.synctex.gz
+*.toc
+*.lof
+*.lot
 
 # Pliki systemowe (Windows / macOS / Linux)
 Thumbs.db

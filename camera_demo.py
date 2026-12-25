@@ -11,7 +11,7 @@ from facenet_pytorch import MTCNN
 from PIL import Image
 
 
-# Domyślnie tryb hybrydowy (najszybszy w benchmark_fps.py: MTCNN na CPU + ResNet-18 na GPU)
+# Domyślny tryb wykonania ('hybrid', 'gpu' lub 'cpu'); obecnie ustawiony na 'gpu'
 DEFAULT_MODE = 'gpu'
 MODEL_PATH = 'resnet18_rafdb.pth'
 
@@ -20,9 +20,9 @@ EMOCJE = {
     0: 'Zaskoczenie (Surprise)',
     1: 'Strach (Fear)',
     2: 'Obrzydzenie (Disgust)',
-    3: 'Szczecie (Happy)',
+    3: 'Szczęście (Happy)',
     4: 'Smutek (Sad)',
-    5: 'Zlosc (Angry)',
+    5: 'Złość (Angry)',
     6: 'Neutralny (Neutral)',
 }
 
@@ -52,8 +52,8 @@ def main() -> None:
         choices=['hybrid', 'gpu', 'cpu'],
         default=DEFAULT_MODE,
         help=(
-            f"Tryb przydziału urządzeń: 'hybrid' (MTCNN: CPU, ResNet-18: GPU — domyślny), "
-            f"'gpu' (oba na CUDA), 'cpu' (oba na CPU)."
+            f"Tryb przydziału urządzeń (domyślny: '{DEFAULT_MODE}'): "
+            "'hybrid' (MTCNN: CPU, ResNet-18: GPU), 'gpu' (oba na CUDA), 'cpu' (oba na CPU)."
         ),
     )
     args = parser.parse_args()
@@ -90,7 +90,7 @@ def main() -> None:
     else:
         print(f"Brak pliku '{MODEL_PATH}'. Uruchamiam tryb samej detekcji MTCNN.")
 
-    # Uruchomienie kamery
+    # Uruchomienie kamery i główna pętla przetwarzania wideo
     cap = cv2.VideoCapture(0)
 
     try:
@@ -99,6 +99,7 @@ def main() -> None:
             if not ret:
                 break
 
+            # OpenCV zwraca klatkę w formacie BGR; MTCNN oraz torchvision wymagają przestrzeni RGB (PIL)
             rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             pil_img = Image.fromarray(rgb_frame)
 
@@ -107,7 +108,9 @@ def main() -> None:
 
             if boxes is not None:
                 for box, prob, landmark in zip(boxes, probs, landmarks):
+                    # Odrzucenie detekcji o niskiej pewności (< 90%) ogranicza fałszywe trafienia
                     if prob is not None and prob > 0.90:
+                        # Zabezpieczenie przed ujemnymi współrzędnymi ramki na krawędzi obrazu
                         x1, y1, x2, y2 = [max(0, int(b)) for b in box]
 
                         # Rysowanie ramki twarzy
@@ -123,9 +126,12 @@ def main() -> None:
                         if use_classifier:
                             face_crop = pil_img.crop((x1, y1, x2, y2))
                             if face_crop.size[0] > 0 and face_crop.size[1] > 0:
+                                # Dodanie wymiaru wsadu (1, 3, 224, 224) i transfer na urządzenie klasyfikatora
                                 input_tensor = preprocess(face_crop).unsqueeze(0).to(classifier_device)
+                                # Wyłączenie śledzenia gradientów przyspiesza inferencję i zmniejsza zużycie pamięci
                                 with torch.no_grad():
                                     outputs = model(input_tensor)
+                                    # Konwersja surowych logitów na rozkład prawdopodobieństw Softmax
                                     probabilities = torch.nn.functional.softmax(outputs[0], dim=0)
                                     conf, pred_idx = torch.max(probabilities, 0)
                                     emocja_str = EMOCJE[pred_idx.item()]
@@ -141,11 +147,12 @@ def main() -> None:
                             2,
                         )
 
-            cv2.imshow('Demo - detekcja twarzy', frame)
+            cv2.imshow('Detekcja twarzy', frame)
 
             if cv2.waitKey(1) & 0xFF == ord('q'):
                 break
     finally:
+        # Zwolnienie uchwytu kamery i okien nawet przy przerwaniu pętli wyjątkiem
         cap.release()
         cv2.destroyAllWindows()
 

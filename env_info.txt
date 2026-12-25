@@ -1,0 +1,31 @@
+====================================================================
+INFORMACJE O ŚRODOWISKU URUCHOMIENIOWYM I SPRZĘCIE
+====================================================================
+Data odczytu:       2026-12-18 02:32:21
+System operacyjny:  Windows-10-10.0.26300-SP0 (AMD64)
+Wersja Pythona:     3.9.13 (3.9.13 (tags/v3.9.13:6de2ca5, May 17 2022, 16:36:42) [MSC v.1929 64 bit (AMD64)])
+
+--- Wersje bibliotek ---
+torch             : 2.8.0+cu126
+torchvision       : 0.23.0+cu126
+facenet-pytorch   : 2.5.3
+opencv-python     : 5.0.0.93
+Pillow            : 11.3.0
+scikit-learn      : 1.6.1
+matplotlib        : 3.9.4
+numpy             : 2.0.2
+
+--- Środowisko GPU / CUDA / cuDNN ---
+CUDA dostępne:      True
+Wersja CUDA (torch):12.6
+cuDNN dostępne:     True
+Wersja cuDNN:       91002
+GPU [0] nazwa:      NVIDIA GeForce GTX 1650 Ti
+GPU [0] VRAM:       4.00 GiB (4096 MiB) | Compute Capability: 7.5
+
+--- Procesor i pamięć RAM ---
+Procesor (CPU):     AMD Ryzen 5 4600H with Radeon Graphics
+Rdzenie fizyczne:   6
+Wątki logiczne:     12
+Pamięć RAM (OS):    15.42 GiB (16.56 GB) [widoczna dla systemu; iGPU może rezerwować część pamięci fizycznej]
+====================================================================
