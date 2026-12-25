@@ -268,13 +268,13 @@ def main() -> None:
                 face_color = (0, 120, 255)
 
             target_idx = trial_queue[trial_idx]
-            target_ascii = EMOCJE[target_idx]
+            target_label = EMOCJE[target_idx]
 
             # Pasek instrukcji u góry okna (czytelny kontrast na ciemnym tle)
             cv2.rectangle(frame, (0, 0), (frame.shape[1], 115), (20, 20, 20), -1)
             cv2.putText(
                 frame,
-                f'Proba {trial_idx + 1}/{total_trials} | Odegraj: {target_ascii}',
+                f'Proba {trial_idx + 1}/{total_trials} | Odegraj: {target_label}',
                 (12, 30),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.72,

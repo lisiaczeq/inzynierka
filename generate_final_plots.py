@@ -32,7 +32,7 @@ SAMPLE_IMAGE_PATH = os.path.join(DATA_DIR, 'test', '7', 'test_2393_aligned.jpg')
 
 CLASS_NAMES = generate_plots.CLASS_NAMES
 
-# Stała szerokość rysunku 14,0 cm (5,5118 cala) przy 300 DPI -> 1654 px
+# Stała szerokość rysunku 14,0 cm (5,5118 cala) przy 300 DPI -> 1653 px
 FIG_W_CM = 14.0
 FIG_W_IN = FIG_W_CM / 2.54
 DPI = 300

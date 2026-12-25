@@ -75,14 +75,12 @@ events.out.tfevents.*
 *.swp
 *.swo
 
-# Lokalne kopie zapasowe, pliki robocze i notatki
+# Kopie zapasowe i pliki tymczasowe
 *.bak
 *.orig
 *.tmp
 *.diff
 *.patch
-ZMIANY.md
-stary_komplet_*/
 
 # Wygenerowane wykresy i tabele (można odtworzyć skryptami)
 wykresy/

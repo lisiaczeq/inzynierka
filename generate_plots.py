@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import argparse
 import os
-import time
 
 import matplotlib
 matplotlib.use('Agg')
@@ -469,127 +468,15 @@ def plot_mtcnn_pipeline_sample(
     plt.close(fig)
 
 
-def prepare_benchmark_frame(sample_pil: Image.Image) -> Image.Image:
-    """Tworzy realistyczną klatkę 640x480 RGB zawierającą twarz (ok. 220x220) do benchmarku MTCNN."""
-    canvas = Image.new('RGB', (640, 480), color=(128, 128, 128))
-    face_resized = sample_pil.resize((220, 220), Image.BILINEAR)
-    offset_x = (640 - 220) // 2
-    offset_y = (480 - 220) // 2
-    canvas.paste(face_resized, (offset_x, offset_y))
-    return canvas
-
-
-def benchmark_device(
-    bench_device: torch.device,
-    model_path: str,
-    bench_frame: Image.Image,
-    warmup_runs: int = 15,
-    timed_runs: int = 100,
-) -> dict[str, float]:
-    """Mierzy średni czas inferencji (ms) i FPS osobno dla MTCNN oraz ResNet-18."""
-    is_cuda = bench_device.type == 'cuda'
-    mtcnn_bench = MTCNN(keep_all=False, device=bench_device)
-    resnet_bench = build_resnet18(model_path, bench_device)
-    dummy_tensor = torch.randn(1, 3, 224, 224, device=bench_device)
-
-    # Weryfikacja, że MTCNN wykrywa twarz na klatce testowej (pełne przejście P-Net, R-Net, O-Net)
-    boxes, _, _ = mtcnn_bench.detect(bench_frame, landmarks=True)
-    if boxes is None or len(boxes) == 0:
-        raise RuntimeError(f'MTCNN nie wykrył twarzy na klatce benchmarkowej ({bench_device}).')
-
-    with torch.no_grad():
-        # Rozgrzewka
-        for _ in range(warmup_runs):
-            mtcnn_bench.detect(bench_frame, landmarks=True)
-            resnet_bench(dummy_tensor)
-        if is_cuda:
-            torch.cuda.synchronize(bench_device)
-
-        # Pomiar MTCNN
-        mtcnn_times_ms = []
-        for _ in range(timed_runs):
-            if is_cuda:
-                torch.cuda.synchronize(bench_device)
-            t0 = time.perf_counter()
-            mtcnn_bench.detect(bench_frame, landmarks=True)
-            if is_cuda:
-                torch.cuda.synchronize(bench_device)
-            t1 = time.perf_counter()
-            mtcnn_times_ms.append((t1 - t0) * 1000.0)
-
-        # Pomiar ResNet-18
-        resnet_times_ms = []
-        for _ in range(timed_runs):
-            if is_cuda:
-                torch.cuda.synchronize(bench_device)
-            t0 = time.perf_counter()
-            resnet_bench(dummy_tensor)
-            if is_cuda:
-                torch.cuda.synchronize(bench_device)
-            t1 = time.perf_counter()
-            resnet_times_ms.append((t1 - t0) * 1000.0)
-
-    mtcnn_mean = float(np.mean(mtcnn_times_ms))
-    mtcnn_std = float(np.std(mtcnn_times_ms))
-    resnet_mean = float(np.mean(resnet_times_ms))
-    resnet_std = float(np.std(resnet_times_ms))
-    total_mean = mtcnn_mean + resnet_mean
-
-    return {
-        'mtcnn_mean_ms': mtcnn_mean,
-        'mtcnn_std_ms': mtcnn_std,
-        'mtcnn_fps': 1000.0 / mtcnn_mean,
-        'resnet_mean_ms': resnet_mean,
-        'resnet_std_ms': resnet_std,
-        'resnet_fps': 1000.0 / resnet_mean,
-        'total_mean_ms': total_mean,
-        'total_fps': 1000.0 / total_mean,
-    }
-
-
-def run_benchmarks(model_path: str, sample_pil: Image.Image) -> None:
-    """Uruchamia benchmark wydajności na CUDA (jeśli dostępne) i CPU oraz wypisuje tabelę."""
-    bench_frame = prepare_benchmark_frame(sample_pil)
-    devices_to_test = []
-    if torch.cuda.is_available():
-        devices_to_test.append(('GPU (CUDA)', torch.device('cuda')))
-    devices_to_test.append(('CPU', torch.device('cpu')))
-
-    print('\n' + '=' * 78)
-    print('BENCHMARK WYDAJNOŚCI POJEDYNCZEJ KLATKI (100 przebiegów po 15 rozgrzewkowych)')
-    print('Wejście MTCNN: klatka 640x480 RGB | Wejście ResNet-18: tensor (1, 3, 224, 224)')
-    if torch.cuda.is_available():
-        print(f'Karta GPU: {torch.cuda.get_device_name(0)}')
-    print('=' * 78)
-    print(f"{'Urządzenie':<12} | {'Moduł':<18} | {'Latency [ms]':<18} | {'FPS':>8}")
-    print('-' * 78)
-
-    for label, dev in devices_to_test:
-        res = benchmark_device(dev, model_path, bench_frame, warmup_runs=15, timed_runs=100)
-        print(
-            f"{label:<12} | {'MTCNN (detekcja)':<18} | "
-            f"{res['mtcnn_mean_ms']:6.2f} +/- {res['mtcnn_std_ms']:5.2f}   | {res['mtcnn_fps']:8.2f}"
-        )
-        print(
-            f"{label:<12} | {'ResNet-18 (klasyf.)':<18} | "
-            f"{res['resnet_mean_ms']:6.2f} +/- {res['resnet_std_ms']:5.2f}   | {res['resnet_fps']:8.2f}"
-        )
-        print(
-            f"{label:<12} | {'Razem (E2E)':<18} | "
-            f"{res['total_mean_ms']:6.2f} ms          | {res['total_fps']:8.2f}"
-        )
-        print('-' * 78)
-
-
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description='Generuje wykresy publikacyjne, raporty oraz benchmark dla modelu ResNet-18 + MTCNN.'
+        description='Ewaluacja modelu ResNet-18 na zbiorze testowym RAF-DB oraz generowanie wykresów i raportów (wykresy/).'
     )
     parser.add_argument(
         '--sample-image',
         type=str,
         default=None,
-        help='Opcjonalna ścieżka do własnego zdjęcia do wizualizacji potoku MTCNN (wykres #4).',
+        help='Opcjonalna ścieżka do własnego zdjęcia do wizualizacji potoku MTCNN.',
     )
     args = parser.parse_args()
 
@@ -654,9 +541,6 @@ def main() -> None:
         output_path=pipeline_path,
     )
     print(f'[OK] Zapisano: {pipeline_path}')
-
-    # 5. Benchmark Latency & FPS (GPU CUDA + CPU)
-    run_benchmarks(MODEL_PATH, sample_pil)
 
 
 if __name__ == '__main__':
